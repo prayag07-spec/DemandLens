@@ -1,6 +1,7 @@
 """Evaluation metrics, training-only top-product selection, and rolling backtesting."""
 
 from pathlib import Path
+import inspect
 import json
 import sqlite3
 from typing import Any, Callable
@@ -118,7 +119,19 @@ def run_rolling_backtest(
 
         y_train = train_df[target_col].to_numpy(dtype=np.float64)
         y_true = test_df[target_col].to_numpy(dtype=np.float64)
-        y_pred = np.asarray(model_fn(y_train, horizon), dtype=np.float64)
+        params = inspect.signature(model_fn).parameters
+        if "train_dates" in params and "future_dates" in params:
+            y_pred = np.asarray(
+                model_fn(
+                    y_train,
+                    horizon,
+                    train_dates=train_df["week_start"],
+                    future_dates=test_df["week_start"],
+                ),
+                dtype=np.float64,
+            )
+        else:
+            y_pred = np.asarray(model_fn(y_train, horizon), dtype=np.float64)
 
         fold_rows.append(
             {

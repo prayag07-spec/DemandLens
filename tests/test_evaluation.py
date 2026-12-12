@@ -9,7 +9,13 @@ from src.evaluation import (
     run_rolling_backtest,
     select_top_products,
 )
-from src.models import predict_last_week, predict_moving_avg_4w
+from src.models import (
+    predict_exp_smoothing,
+    predict_last_week,
+    predict_linear_regression,
+    predict_moving_avg_4w,
+    predict_xgboost,
+)
 
 
 def test_compute_mae_and_wape():
@@ -78,3 +84,25 @@ def test_run_rolling_backtest_no_future_leakage():
     assert folds.iloc[0]["mae"] == pytest.approx(2.5)
     assert res["overall_mae"] == pytest.approx(2.5)
     assert len(res["predictions"]) == 24
+
+
+@pytest.mark.parametrize(
+    "model_fn",
+    [predict_exp_smoothing, predict_linear_regression, predict_xgboost],
+)
+def test_ml_and_smoothing_models_run_in_rolling_backtest(model_fn):
+    weeks = pd.date_range("2020-01-06", periods=48, freq="7D")
+    values = 50.0 + np.arange(48, dtype=float) * 1.5
+    df = pd.DataFrame({"week_start": weeks, "units": values})
+
+    res = run_rolling_backtest(
+        df,
+        target_col="units",
+        model_fn=model_fn,
+        n_windows=6,
+        horizon=4,
+        holdout_weeks=8,
+    )
+    assert len(res["predictions"]) == 24
+    assert (res["predictions"]["predicted"] >= 0.0).all()
+    assert res["overall_wape"] >= 0.0
