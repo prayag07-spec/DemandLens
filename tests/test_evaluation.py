@@ -1,1 +1,80 @@
-"""Tests for src.evaluation."""
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.evaluation import (
+    compute_mae,
+    compute_wape,
+    get_backtest_windows,
+    run_rolling_backtest,
+    select_top_products,
+)
+from src.models import predict_last_week, predict_moving_avg_4w
+
+
+def test_compute_mae_and_wape():
+    y_true = [100.0, 200.0, 300.0]
+    y_pred = [110.0, 180.0, 330.0]
+    # abs errors: 10, 20, 30 -> MAE = 20.0, WAPE = 60 / 600 = 0.1
+    assert compute_mae(y_true, y_pred) == pytest.approx(20.0)
+    assert compute_wape(y_true, y_pred) == pytest.approx(0.1)
+    assert compute_wape([0.0, 0.0], [5.0, 10.0]) == 0.0
+
+
+def test_baseline_predictors():
+    history = [10.0, 20.0, 30.0, 40.0, 50.0]
+    assert np.allclose(predict_last_week(history, horizon=4), [50.0, 50.0, 50.0, 50.0])
+    # Last 4 weeks: 20, 30, 40, 50 -> mean = 35.0
+    assert np.allclose(predict_moving_avg_4w(history, horizon=4), [35.0, 35.0, 35.0, 35.0])
+
+    with pytest.raises(ValueError):
+        predict_last_week([])
+
+
+def test_select_top_products_uses_only_pre_32_weeks():
+    weeks = pd.date_range("2020-01-06", periods=40, freq="7D")
+    rows = []
+    for idx, wk in enumerate(weeks):
+        # SKU_EARLY sells 10 units/week during first 8 weeks (before last 32 weeks)
+        rows.append({"StockCode": "SKU_EARLY", "week_start": wk, "units": 10 if idx < 8 else 0})
+        # SKU_LATE sells 0 units before last 32 weeks, then 1000 units/week inside last 32 weeks
+        rows.append({"StockCode": "SKU_LATE", "week_start": wk, "units": 0 if idx < 8 else 1000})
+
+    df = pd.DataFrame(rows)
+    top1 = select_top_products(df, n=1, exclude_last_weeks=32)
+    assert top1 == ["SKU_EARLY"]
+
+
+def test_get_backtest_windows_leaves_last_8_weeks_untouched():
+    weeks = pd.date_range("2009-12-07", periods=104, freq="7D")
+    windows = get_backtest_windows(weeks, n_windows=6, horizon=4, holdout_weeks=8)
+
+    assert len(windows) == 6
+    assert windows[0] == (weeks[72], weeks[75])
+    assert windows[-1] == (weeks[92], weeks[95])
+    # Final 8 weeks (indices 96..103) must remain strictly after the last backtest window
+    assert windows[-1][1] < weeks[96]
+
+
+def test_run_rolling_backtest_no_future_leakage():
+    weeks = pd.date_range("2020-01-06", periods=40, freq="7D")
+    # 8 train + 24 backtest (6 x 4) + 8 holdout = 40 weeks
+    # Make values increase by +1 each week so exact last-week predictions are known.
+    values = np.arange(1, 41, dtype=float)
+    df = pd.DataFrame({"week_start": weeks, "units": values})
+
+    res = run_rolling_backtest(
+        df,
+        target_col="units",
+        model_fn=predict_last_week,
+        n_windows=6,
+        horizon=4,
+        holdout_weeks=8,
+    )
+
+    folds = res["folds"]
+    assert list(folds["train_weeks"]) == [8, 12, 16, 20, 24, 28]
+    # In fold 1, train ends at value 8; test actuals are 9, 10, 11, 12 -> errors are 1, 2, 3, 4 -> MAE 2.5
+    assert folds.iloc[0]["mae"] == pytest.approx(2.5)
+    assert res["overall_mae"] == pytest.approx(2.5)
+    assert len(res["predictions"]) == 24

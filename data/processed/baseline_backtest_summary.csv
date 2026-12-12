@@ -1,0 +1,9 @@
+target,model,overall_wape,overall_mae
+weekly_total_units,last_week,0.224335,22194.42
+weekly_total_revenue_gbp,last_week,0.261292,46371.23
+top30_units_pooled,last_week,0.7592,305.22
+top30_units_mean_across_skus,last_week,0.769998,305.22
+weekly_total_units,moving_avg_4w,0.210893,20864.52
+weekly_total_revenue_gbp,moving_avg_4w,0.239063,42426.16
+top30_units_pooled,moving_avg_4w,0.626218,251.76
+top30_units_mean_across_skus,moving_avg_4w,0.611268,251.76
