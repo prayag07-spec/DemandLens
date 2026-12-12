@@ -6,6 +6,7 @@ env/
 # Raw dataset (not uploaded to GitHub)
 data/raw/*
 !data/raw/.gitkeep
+data/processed/*.db
 
 # Local databases & cache
 *.db
