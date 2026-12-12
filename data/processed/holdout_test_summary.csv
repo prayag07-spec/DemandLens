@@ -1,0 +1,11 @@
+target,model,is_best_backtest,holdout_wape,holdout_mae,interval_80_coverage
+weekly_total_units,xgboost,True,0.16134,24881.83,0.375
+weekly_total_units,last_week,False,0.130403,20110.75,
+weekly_total_units,moving_avg_4w,False,0.135018,20822.38,
+weekly_total_revenue_gbp,xgboost,True,0.153209,44442.19,0.75
+weekly_total_revenue_gbp,last_week,False,0.16471,47778.34,
+weekly_total_revenue_gbp,moving_avg_4w,False,0.191929,55673.9,
+top30_units_pooled,moving_avg_4w,True,0.576976,273.31,0.75
+top30_units_mean_across_skus,moving_avg_4w,True,0.629103,273.31,0.75
+top30_units_pooled,last_week,False,0.747407,354.04,
+top30_units_mean_across_skus,last_week,False,0.902286,354.04,

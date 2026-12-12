@@ -5,8 +5,10 @@ import pytest
 from src.evaluation import (
     compute_mae,
     compute_wape,
+    evaluate_holdout_and_reorder,
     get_backtest_windows,
     run_rolling_backtest,
+    select_best_model_name,
     select_top_products,
 )
 from src.models import (
@@ -106,3 +108,58 @@ def test_ml_and_smoothing_models_run_in_rolling_backtest(model_fn):
     assert len(res["predictions"]) == 24
     assert (res["predictions"]["predicted"] >= 0.0).all()
     assert res["overall_wape"] >= 0.0
+
+
+def test_evaluate_holdout_and_reorder_end_to_end(tmp_path):
+    weeks = pd.date_range("2020-01-06", periods=48, freq="7D")
+    totals = pd.DataFrame(
+        {
+            "week_start": weeks.strftime("%Y-%m-%d"),
+            "total_units": 100.0 + np.arange(48, dtype=float) * 2.0,
+            "total_revenue_gbp": 200.0 + np.arange(48, dtype=float) * 4.0,
+            "orders": 10,
+        }
+    )
+    sku_df = pd.DataFrame(
+        {
+            "StockCode": "SKU1",
+            "week_start": weeks.strftime("%Y-%m-%d"),
+            "units": 20.0 + np.arange(48, dtype=float),
+            "revenue": 40.0 + np.arange(48, dtype=float) * 2.0,
+        }
+    )
+    meta = pd.DataFrame(
+        {
+            "StockCode": ["SKU1"],
+            "total_units": [int(sku_df["units"].sum())],
+            "total_revenue_gbp": [float(sku_df["revenue"].sum())],
+            "train_units_pre32": [100],
+            "Description": ["Sample SKU"],
+        }
+    )
+    bt_summary = pd.DataFrame(
+        {
+            "target": ["weekly_total_units", "weekly_total_revenue_gbp", "top30_units_pooled"],
+            "model": ["linear_regression", "linear_regression", "moving_avg_4w"],
+            "overall_wape": [0.05, 0.05, 0.10],
+            "overall_mae": [5.0, 10.0, 2.0],
+        }
+    )
+
+    totals.to_csv(tmp_path / "weekly_totals.csv", index=False)
+    sku_df.to_csv(tmp_path / "top30_weekly_units.csv", index=False)
+    meta.to_csv(tmp_path / "top30_products.csv", index=False)
+    bt_summary.to_csv(tmp_path / "model_backtest_summary.csv", index=False)
+
+    assert select_best_model_name(bt_summary, "weekly_total_units") == "linear_regression"
+
+    report = evaluate_holdout_and_reorder(data_dir=tmp_path)
+    assert report["reorder_products"] == 1
+    assert len(report["next_4_weeks"]) == 4
+
+    ho_preds = pd.read_csv(tmp_path / "holdout_predictions.csv")
+    # Last 8 weeks = 8 distinct holdout dates
+    assert ho_preds["week_start"].nunique() == 8
+    assert (tmp_path / "holdout_test_summary.csv").exists()
+    assert (tmp_path / "next_4week_forecasts.csv").exists()
+    assert (tmp_path / "reorder_table.csv").exists()
