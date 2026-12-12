@@ -1,0 +1,7 @@
+segment,customers,customer_pct,total_revenue_gbp,revenue_pct,avg_recency_days,avg_frequency,avg_monetary_gbp,recommended_action
+Champions,1463,25.0,11793065.66,68.86,20.0,15.6,8060.88,Reward with early access to seasonal launches and VIP volume pricing.
+Loyal,1218,20.81,2486977.92,14.52,77.8,5.4,2041.85,Cross-sell complementary top SKUs and offer repeat-order bundles.
+New,448,7.66,417269.84,2.44,27.9,1.5,931.41,Send a welcome follow-up and second-order incentive within 30 days.
+At Risk,830,14.18,1602385.36,9.36,367.6,5.0,1930.58,Launch a targeted win-back offer featuring their past top-ordered items.
+Lost,1511,25.82,623579.65,3.64,456.4,1.2,412.69,Test a low-cost seasonal reactivation email before suppressing outreach.
+Needs Attention,382,6.53,201662.55,1.18,105.5,1.4,527.91,Send timely restock reminders to convert occasional buyers into regulars.

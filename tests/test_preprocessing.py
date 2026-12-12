@@ -10,6 +10,7 @@ from src.preprocessing import (
     merge_sheets_remove_overlap,
     run_preprocessing_pipeline,
 )
+from src.segmentation import assign_rfm_segment, build_product_performance, compute_rfm_scores
 
 
 def test_load_raw_sheets_reads_multiple_sheets(tmp_path):
@@ -190,3 +191,63 @@ def test_run_preprocessing_pipeline_writes_sqlite(tmp_path):
         assert list(weekly["units"]) == [4, 6]
     finally:
         conn.close()
+
+
+def test_assign_rfm_segment_exact_priority_order():
+    assert assign_rfm_segment(5, 5) == "Champions"
+    assert assign_rfm_segment(4, 4) == "Champions"
+    assert assign_rfm_segment(3, 4) == "Loyal"
+    assert assign_rfm_segment(4, 3) == "Loyal"
+    assert assign_rfm_segment(4, 2) == "New"
+    assert assign_rfm_segment(5, 1) == "New"
+    assert assign_rfm_segment(2, 3) == "At Risk"
+    assert assign_rfm_segment(1, 5) == "At Risk"
+    assert assign_rfm_segment(2, 2) == "Lost"
+    assert assign_rfm_segment(1, 1) == "Lost"
+    assert assign_rfm_segment(3, 2) == "Needs Attention"
+    assert assign_rfm_segment(3, 1) == "Needs Attention"
+
+
+def test_compute_rfm_scores_excludes_missing_customers():
+    sales = pd.DataFrame(
+        {
+            "Customer ID": [1, 1, 2, 3, 4, 5, None],
+            "Invoice": ["A1", "A2", "B1", "C1", "D1", "E1", "G1"],
+            "InvoiceDate": pd.to_datetime(
+                [
+                    "2020-01-10",
+                    "2020-01-15",
+                    "2020-01-14",
+                    "2020-01-08",
+                    "2020-01-04",
+                    "2020-01-01",
+                    "2020-01-15",
+                ]
+            ),
+            "Revenue": [100.0, 200.0, 50.0, 40.0, 30.0, 10.0, 999.0],
+        }
+    )
+    rfm = compute_rfm_scores(sales, snapshot_date=pd.Timestamp("2020-01-16"))
+    assert len(rfm) == 5
+    assert set(rfm["R_score"]).issubset({1, 2, 3, 4, 5})
+    assert set(rfm["F_score"]).issubset({1, 2, 3, 4, 5})
+    assert set(rfm["M_score"]).issubset({1, 2, 3, 4, 5})
+    cust1 = rfm[rfm["Customer ID"] == 1].iloc[0]
+    assert cust1["R_score"] == 5
+    assert cust1["F_score"] == 5
+    assert cust1["segment"] == "Champions"
+
+
+def test_build_product_performance_8w_comparison():
+    weeks = pd.date_range("2020-01-06", periods=16, freq="7D")
+    rows = []
+    for idx, wk in enumerate(weeks):
+        units = 10 if idx < 8 else 25
+        rows.append({"StockCode": "SKU1", "week_start": wk, "units": units, "revenue": units * 2.0})
+    perf = build_product_performance(
+        pd.DataFrame(rows),
+        pd.DataFrame({"StockCode": ["SKU1"], "Description": ["Test Item"]}),
+    )
+    assert perf.iloc[0]["prev_8w_units"] == 80
+    assert perf.iloc[0]["last_8w_units"] == 200
+    assert perf.iloc[0]["unit_change_8w"] == 120
