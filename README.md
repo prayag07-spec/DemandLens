@@ -1,19 +1,25 @@
 # DemandLens
 
-E-commerce sales forecasting and inventory reorder web application built on the [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) dataset.
+Weekly sales forecasting and reorder web app built on the [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) dataset (prices in GBP).
 
 ## Project Structure
 
 ```text
 DemandLens/
+├── .streamlit/config.toml
+├── app/
+│   ├── app.py
+│   └── views/{overview,products,customers,forecast,reorder_planner}.py
 ├── data/
 │   ├── raw/            # Raw Excel dataset (ignored in Git)
 │   └── processed/      # Cleaned tables and SQLite database
-├── notebooks/          # 01_cleaning, 02_eda, 03_modelling
-├── sql/                # SQLite analysis queries
-├── src/                # preprocessing, features, forecasting, evaluation
-├── app/                # Streamlit app (app.py)
-├── tests/              # Unit tests
+├── notebooks/
+│   ├── 01_data_cleaning.ipynb
+│   ├── 02_exploration.ipynb
+│   └── 03_modelling.ipynb
+├── sql/analysis_queries.sql
+├── src/{__init__,preprocessing,features,models,evaluation,segmentation,reorder,theme}.py
+├── tests/test_{preprocessing,features,evaluation,reorder}.py
 ├── requirements.txt
 └── README.md
 ```

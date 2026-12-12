@@ -1,0 +1,2 @@
+-- DemandLens SQLite analysis queries
+-- To be populated after cleaned retail data is loaded into SQLite.
