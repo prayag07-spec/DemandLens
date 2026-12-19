@@ -8,7 +8,11 @@ DemandLens is a weekly sales forecasting and inventory reorder web app for a UK 
 
 ## Screenshots
 
-Screenshots of the live app (`Overview`, `Products`, `Customers`, `Forecast`, and `Reorder Planner`) will be added here after deployment.
+### Overview
+![DemandLens Overview](docs/screenshots/overview.png)
+
+### Products
+![DemandLens Products](docs/screenshots/products.png)
 
 ## Problem
 
