@@ -4,7 +4,7 @@ DemandLens is a weekly sales forecasting and inventory reorder web app for a UK 
 
 ## Live Demo
 
-- **Live App:** Pending Streamlit Community Cloud deployment (will be added right after deploy)
+- **Live App:** https://demandlens-vaft2goh6c82eectzvbrxe.streamlit.app/
 
 ## Screenshots
 
