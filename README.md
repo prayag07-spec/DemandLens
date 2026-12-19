@@ -14,6 +14,15 @@ DemandLens is a weekly sales forecasting and inventory reorder web app for a UK 
 ### Products
 ![DemandLens Products](docs/screenshots/products.png)
 
+### Customers
+![DemandLens Customers](docs/screenshots/customers.png)
+
+### Forecast
+![DemandLens Forecast](docs/screenshots/forecast.png)
+
+### Reorder Planner
+![DemandLens Reorder Planner](docs/screenshots/reorder_planner.png)
+
 ## Problem
 
 Online retailers need to know how much stock to order before demand spikes—without over-ordering slow movers or running out of fast sellers. Raw transaction exports contain duplicate sheet overlaps, cancellations, postage fees, and missing customer IDs, so simple spreadsheets quickly break down. DemandLens cleans those transactions, checks whether machine learning actually beats simple baselines on unseen future weeks, and converts forecast uncertainty into practical reorder numbers.
